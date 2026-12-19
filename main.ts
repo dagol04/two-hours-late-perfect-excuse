@@ -19,7 +19,7 @@ type Candidate = {
 
 const CANDIDATES: Candidate[] = [
   {
-    text: "Boss, sorry — dreamed I was already at work and even took meeting notes, so I stayed asleep. Woke two hours late, sprinting in now.",
+    text: "Boss, sorry, dreamed I was already at work taking meeting notes, so I stayed for the whole thing. Woke two hours late, sprinting in.",
     funny: 9,
     relatable: 9,
     original: 9,
@@ -33,14 +33,14 @@ const CANDIDATES: Candidate[] = [
     believable: 7,
   },
   {
-    text: "Sorry, boss — I set three alarms and my sleeping self unplugged all three like a tiny criminal. Two hours late, sprinting in now.",
+    text: "Sorry, boss, I set three alarms and my sleeping self unplugged all three like a tiny criminal. Two hours late, sprinting in now.",
     funny: 8,
     relatable: 8,
     original: 8,
     believable: 7,
   },
   {
-    text: "Boss, sorry — my cat sat on my phone and snoozed every alarm with her butt, looking proud. Two hours late, racing in now.",
+    text: "Boss, sorry, my cat sat on my phone and snoozed every alarm with her butt, looking proud. Two hours late, racing in now.",
     funny: 8,
     relatable: 7,
     original: 8,
@@ -54,7 +54,7 @@ const CANDIDATES: Candidate[] = [
     believable: 8,
   },
   {
-    text: "Boss, sorry — my alarm went off, I negotiated with it, and apparently it won. Woke two hours late, on my way now.",
+    text: "Boss, sorry, my alarm went off, I negotiated with it, and apparently it won. Woke two hours late, on my way now.",
     funny: 8,
     relatable: 9,
     original: 7,
@@ -75,7 +75,7 @@ const CANDIDATES: Candidate[] = [
     believable: 8,
   },
   {
-    text: "Sorry boss — past me set the alarm for PM instead of AM and present me is furious with him. Two hours late, coming now.",
+    text: "Sorry boss, past me set the alarm for PM instead of AM and present me is furious with him. Two hours late, coming now.",
     funny: 8,
     relatable: 8,
     original: 7,
@@ -96,7 +96,7 @@ const CANDIDATES: Candidate[] = [
     believable: 6,
   },
   {
-    text: "Boss, sorry — I was awake at six, I swear, then the bed made a very convincing counterargument. Two hours late, sprinting in.",
+    text: "Boss, sorry, I was awake at six, I swear, then the bed made a very convincing counterargument. Two hours late, sprinting in.",
     funny: 8,
     relatable: 9,
     original: 7,
@@ -115,6 +115,9 @@ function charCount(text: string): number {
   return [...text].length;
 }
 
+// Note: a spaced em dash would count as its own word token,
+// so every candidate uses commas and stays safely under 25 words.
+//
 // Stock lines the brief explicitly calls unoriginal.
 const STOCK_PHRASES = [
   "alarm didn't go off",
@@ -185,8 +188,26 @@ function pickWinner(candidates: Candidate[]): Candidate {
   return best;
 }
 
+function assertGate(text: string): void {
+  const chars = charCount(text);
+  const words = wordCount(text);
+  if (chars < 1 || chars > MAX_CHARS) {
+    throw new Error(`entry is ${chars} chars, gate allows 1-${MAX_CHARS}`);
+  }
+  if (words >= MAX_WORDS_EXCLUSIVE) {
+    throw new Error(`entry is ${words} words, task allows under 25`);
+  }
+  if (!text.trim()) throw new Error("entry is only white space");
+  // The winning text must read as a panicked message to the boss,
+  // not as a caption about one.
+  if (scenarioScore(text) < 10) {
+    throw new Error("entry is off-scenario");
+  }
+}
+
 function main(): void {
   const winner = pickWinner(CANDIDATES);
+  assertGate(winner.text);
   const outDir = process.env.OUTPUT_DIR ?? "/output";
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, "entry.txt"), winner.text + "\n", "utf8");
